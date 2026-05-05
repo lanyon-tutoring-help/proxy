@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html>
+<body>
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const target = decodeURIComponent(urlParams.get('url') || '');
+if (target) {
+    fetch(target).then(r=>r.text()).then(html=>{
+        document.write(html);
+        document.body.style.margin='0';
+    });
+}
+</script>
+</body>
+</html>
