@@ -1,15 +1,422 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Proxy</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #121212;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #e0e0e0;
+      transition: background 0.2s;
+    }
+
+    /* main container – search mode */
+    .proxy-container {
+      width: 100%;
+      max-width: 720px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      transition: opacity 0.25s ease;
+    }
+
+    /* headline */
+    .workspace-title {
+      font-size: 2.8rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #c0c0c0 0%, #f0f0f0 80%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .subhead {
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: #8a8a8a;
+      letter-spacing: 0.3px;
+      margin-bottom: 2.2rem;
+      border-bottom: 1px solid #2a2a2a;
+      padding-bottom: 0.9rem;
+      display: inline-block;
+    }
+
+    /* search card */
+    .search-card {
+      background: #1e1e1e;
+      padding: 1.8rem 1.5rem 2.2rem;
+      border-radius: 32px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7), inset 0 1px 0 #303030;
+      border: 1px solid #2b2b2b;
+      transition: all 0.15s;
+    }
+
+    .search-card:hover {
+      border-color: #3a3a3a;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 0.9rem 1.2rem;
+      background: #0e0e0e;
+      border: 1px solid #333;
+      border-radius: 60px;
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: #f0f0f0;
+      outline: none;
+      transition: border 0.2s, box-shadow 0.2s;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+      letter-spacing: 0.2px;
+    }
+
+    .url-input::placeholder {
+      color: #555;
+      font-weight: 300;
+      font-size: 1rem;
+    }
+
+    .url-input:focus {
+      border-color: #6b6b6b;
+      box-shadow: 0 0 0 2px rgba(120, 120, 120, 0.2), inset 0 2px 6px #000;
+      background: #141414;
+    }
+
+    .url-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .launch-btn {
+      background: #2c2c2c;
+      border: none;
+      border-radius: 60px;
+      padding: 0.8rem 2.8rem;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #f0f0f0;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid #3d3d3d;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      letter-spacing: 0.3px;
+      width: fit-content;
+      min-width: 140px;
+      background: #262626;
+    }
+
+    .launch-btn:hover {
+      background: #383838;
+      border-color: #5a5a5a;
+      transform: scale(1.02);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.7);
+    }
+
+    .launch-btn:active {
+      transform: scale(0.97);
+    }
+
+    .launch-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* fullscreen iframe wrapper – hidden by default */
+    .iframe-wrapper {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #0a0a0a;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      border: none;
+      overflow: hidden;
+    }
+
+    .iframe-wrapper.active {
+      display: flex;
+    }
+
+    .iframe-container {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #0a0a0a;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #0a0a0a;
+      display: block;
+    }
+
+    /* home button – bottom center, only visible when iframe active */
+    .home-btn {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e1e1e;
+      border: 1px solid #3a3a3a;
+      color: #ddd;
+      padding: 0.7rem 2rem;
+      border-radius: 60px;
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      backdrop-filter: blur(8px);
+      background: rgba(24, 24, 24, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8);
+      cursor: pointer;
+      transition: all 0.15s;
+      z-index: 10001;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      border-color: #3f3f3f;
+    }
+
+    .home-btn:hover {
+      background: #2e2e2e;
+      border-color: #5f5f5f;
+      transform: translateX(-50%) scale(1.02);
+      color: #fff;
+    }
+
+    .home-btn:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    .home-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    /* small note */
+    .footnote {
+      margin-top: 1.8rem;
+      font-size: 0.75rem;
+      color: #3d3d3d;
+      letter-spacing: 0.4px;
+      border-top: 1px solid #222;
+      padding-top: 1.2rem;
+      opacity: 0.6;
+    }
+
+    /* utility */
+    .hidden {
+      display: none !important;
+    }
+
+    /* scrollbar dark */
+    ::-webkit-scrollbar {
+      width: 6px;
+      background: #121212;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4a4a4a;
+    }
+
+    /* responsive */
+    @media (max-width: 480px) {
+      .workspace-title { font-size: 2.2rem; }
+      .search-card { padding: 1.5rem 1rem; }
+      .url-input { font-size: 1rem; padding: 0.8rem 1rem; }
+      .launch-btn { width: 100%; }
+    }
+  </style>
+</head>
 <body>
-<script>
-const urlParams = new URLSearchParams(window.location.search);
-const target = decodeURIComponent(urlParams.get('url') || '');
-if (target) {
-    fetch(target).then(r=>r.text()).then(html=>{
-        document.write(html);
-        document.body.style.margin='0';
-    });
-}
-</script>
+  <!-- MAIN SEARCH PAGE -->
+  <div id="searchContainer" class="proxy-container">
+    <div class="workspace-title">Proxy</div>
+    <div class="subhead">Make sure you enter a url only</div>
+
+    <div class="search-card">
+      <div class="input-group">
+        <input type="text" id="urlInput" class="url-input" placeholder="Enter URL (e.g. example.com)" spellcheck="false" autofocus>
+        <button id="launchBtn" class="launch-btn">Go</button>
+      </div>
+      <div style="margin-top: 1.2rem; font-size: 0.8rem; color: #3e3e3e; letter-spacing: 0.2px;">
+        <span style="background: #1a1a1a; padding: 0.2rem 0.8rem; border-radius: 40px; border: 1px solid #282828;">Proxy Ready</span>
+      </div>
+    </div>
+    <div class="footnote">Made by aiden</div>
+  </div>
+
+  <!-- FULLSCREEN IFRAME WRAPPER -->
+  <div id="iframeWrapper" class="iframe-wrapper">
+    <div class="iframe-container" id="iframeContainer">
+      <iframe id="proxyIframe" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-orientation-lock allow-pointer-lock allow-presentation allow-top-navigation-by-user-activation" allow="accelerometer; camera; encrypted-media; geolocation; gyroscope; microphone; midi; clipboard-read; clipboard-write; web-share" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <!-- HOME BUTTON (floating, bottom center) -->
+  <button id="homeBtn" class="home-btn">
+    <span class="home-icon">⌂</span> home
+  </button>
+
+  <script>
+    (function() {
+      "use strict";
+
+      const searchContainer = document.getElementById('searchContainer');
+      const urlInput = document.getElementById('urlInput');
+      const launchBtn = document.getElementById('launchBtn');
+      const iframeWrapper = document.getElementById('iframeWrapper');
+      const proxyIframe = document.getElementById('proxyIframe');
+      const homeBtn = document.getElementById('homeBtn');
+
+      // Proxy endpoint (as requested)
+      const PROXY_BASE = 'https://web-proxy--coder83231.replit.app/proxy?url=';
+
+      // ---------- Helper: format URL ----------
+      function formatUrl(raw) {
+        let trimmed = raw.trim();
+        if (!trimmed) return null;
+
+        // if no protocol, prepend https://
+        if (!/^https?:\/\//i.test(trimmed)) {
+          trimmed = 'https://' + trimmed;
+        }
+        return trimmed;
+      }
+
+      // ---------- Launch proxy ----------
+      function launchProxy() {
+        const raw = urlInput.value;
+        const formatted = formatUrl(raw);
+        if (!formatted) {
+          // subtle feedback: shake or just keep focus
+          urlInput.style.borderColor = '#5a3a3a';
+          setTimeout(() => { urlInput.style.borderColor = '#333'; }, 300);
+          urlInput.focus();
+          return;
+        }
+
+        // build proxy url
+        const proxyUrl = PROXY_BASE + encodeURIComponent(formatted);
+
+        // set iframe src
+        proxyIframe.src = proxyUrl;
+
+        // show iframe wrapper + home button, hide search
+        iframeWrapper.classList.add('active');
+        homeBtn.style.display = 'flex';
+        searchContainer.style.opacity = '0';
+        searchContainer.style.pointerEvents = 'none';
+        // disable input/button while iframe is active (optional)
+        urlInput.disabled = true;
+        launchBtn.disabled = true;
+
+        // slight delay to let iframe start loading
+        // focus on iframe (optional)
+        setTimeout(() => {
+          proxyIframe.focus();
+        }, 200);
+      }
+
+      // ---------- Go home (close iframe) ----------
+      function goHome() {
+        // hide iframe wrapper
+        iframeWrapper.classList.remove('active');
+        homeBtn.style.display = 'none';
+        searchContainer.style.opacity = '1';
+        searchContainer.style.pointerEvents = 'auto';
+        urlInput.disabled = false;
+        launchBtn.disabled = false;
+
+        // clear iframe src to stop loading / free memory
+        proxyIframe.src = 'about:blank';
+
+        // focus input
+        urlInput.focus();
+        urlInput.select();
+      }
+
+      // ---------- Event listeners ----------
+      launchBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        launchProxy();
+      });
+
+      // Enter key on input
+      urlInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          launchProxy();
+        }
+      });
+
+      // Home button
+      homeBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        goHome();
+      });
+
+      // If user clicks outside iframe (on wrapper) – but we keep it clean
+      // additional safety: escape key to go home? (optional)
+      document.addEventListener('keydown', function(e) {
+        // if iframe active and user presses Escape, go home
+        if (e.key === 'Escape' && iframeWrapper.classList.contains('active')) {
+          e.preventDefault();
+          goHome();
+        }
+      });
+
+      // when iframe loads, we could optionally hide loader – but we keep it minimal
+      // also handle iframe errors gracefully (no action)
+
+      // small extra: if user clicks on wrapper background (not iframe) we don't close.
+      // we keep home button only.
+
+      // stop accidental navigation from iframe (if it tries to break out)
+      // we already use sandbox.
+
+      // prefill example (optional) – but we keep it empty for clean start.
+      // set focus
+      urlInput.focus();
+
+      // ––– handle window resize / orientation –––
+      // nothing special
+
+      console.log('Proxy Ready');
+
+      // clean up iframe when hidden (additional)
+      // observe visibility change? not needed.
+    })();
+  </script>
 </body>
 </html>
